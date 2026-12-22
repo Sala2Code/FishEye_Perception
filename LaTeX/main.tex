@@ -3,6 +3,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[french]{babel}
 \usepackage{lmodern,microtype}
+\setlength{\emergencystretch}{1.5em}
 \usepackage[margin=2.1cm]{geometry}
 \usepackage{amsmath}
 \usepackage{amsmath,amssymb}
@@ -13,20 +14,21 @@
 \usepackage{xcolor}
 \usepackage{graphicx}
 \usepackage{svg}
+\svgsetup{inkscape=false}
 \usepackage{csquotes}
 \usepackage{multirow}
 \usepackage[backend=biber,style=authoryear,sorting=nyt,maxcitenames=2,mincitenames=1,maxbibnames=99,giveninits=true,uniquename=false,uniquelist=false,doi=true,url=false,isbn=false]{biblatex}
 \addbibresource{ref.bib}
-% La date de consultation ne remplace pas une date de publication absente.
+
 \DeclareLabeldate[online]{\field{date}\field{year}\literal{nodate}}
-% Citations sous la forme [Auteur, année], y compris les appels existants à \cite.
+
 \DeclareDelimFormat{nameyeardelim}{\addcomma\space}
 \DeclareCiteCommand{\cite}[\mkbibbrackets]
   {\usebibmacro{prenote}}
   {\usebibmacro{citeindex}\usebibmacro{cite}}
   {\multicitedelim}
   {\usebibmacro{postnote}}
-% Les termes et les titres bibliographiques restent en caractères droits.
+
 \renewcommand{\emph}[1]{\textup{#1}}
 \renewcommand*{\mkbibemph}[1]{\textup{#1}}
 \renewcommand*{\mkbibitalic}[1]{\textup{#1}}
@@ -36,39 +38,25 @@
 \renewcommand{\arraystretch}{1.17}
 \newcommand{\todo}[1]{\par\noindent{\color{red}À faire. #1}\par}
 \title{\textbf{Détection et localisation par un banc stéréo fisheye}}
-\author{SALA Raphaël, MUGISHA Axcel, CHOUMAN Ahmad, SINATTI Antoine et TORTOSA Matthias }
+\author{SALA Raphaël, MUGISHA Axcel, CHOUMAN Ahmad \\ SINATTI Antoine et TORTOSA Matthias}
 \date{31 décembre 2026}
 
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,calc,fit,babel}
 
-
 \begin{document}
 \maketitle
-% \noindent\textbf{Nature du document.} Proposition de plan et de références pour un rapport final d'environ \textbf{15 pages bibliographie comprise}. Il ne s'agit pas de résultats déjà démontrés. Les choix techniques et protocoles sont à vérifier lors des essais. On privilégie la compréhension visuelle des méthodes, l'informatique expérimentale et les preuves de reproductibilité.
-
 
 \begin{abstract}
 
-
-
-
 Ce projet étudie la détection, le suivi et la localisation de personnes avec un banc fixe de deux caméras fisheye. Le suivi temporel est réalisé dans une caméra de référence. L'association des observations entre les deux vues permet d'estimer des positions 3D par triangulation, puis de représenter les déplacements dans un repère lié au sol. Le rapport présente la géométrie des images fisheye, les méthodes de détection et de suivi ainsi que les approches d'estimation de profondeur utiles à ce dispositif.
-
-
 \end{abstract}
 
 
-% \tableofcontents
-
-
+\begingroup\small\setcounter{tocdepth}{2}\tableofcontents\endgroup\clearpage
 \section{Introduction}
 
-
-
 Les caméras fisheye sont utilisées en vision par ordinateur lorsqu'un large champ d'observation est recherché, notamment en robotique et en surveillance~\cite{schneider2009,yogamani2019}. Elles permettent de couvrir une grande partie de l'environnement avec peu de capteurs. En contrepartie, leur projection modifie fortement l'apparence des objets selon leur position dans l'image. Les méthodes de détection et de suivi conçues pour des images perspectives doivent donc être évaluées dans cette géométrie particulière.
-
-Ce projet porte sur la détection et le suivi d'objets, en particulier de personnes, ainsi que sur leur localisation dans le plan du sol à partir d'un banc stéréo fisheye calibré. Le suivi temporel est réalisé dans une caméra de référence. L'association des observations avec celles de la seconde caméra permet d'estimer des positions métriques par triangulation. L'objectif applicatif est de représenter les personnes et leurs déplacements sur une carte 2D de l'environnement observé.
 
 Pour décrire la projection, on considère un point $\mathbf{X}=(X,Y,Z)^\top$ dans le repère d'une caméra. Sa direction est caractérisée par l'angle $\theta$ à l'axe optique et l'azimut $\phi$ autour de cet axe. La loi radiale $q(\theta)$ associe à cette direction un rayon normalisé dans l'image, ensuite converti en pixels par les paramètres intrinsèques. Elle détermine ainsi la répartition des directions observées et les déformations de l'image.
 
@@ -76,15 +64,16 @@ Les principaux modèles se distinguent par cette loi (figure~\ref{fig:comparaiso
 
 \input{img/lois_projection.tex}
 
-Le rapport présente d'abord les représentations des images fisheye et leur influence sur la détection et le suivi. La section~\ref{sec:stereo} expose ensuite la géométrie stéréo et les principales approches d'estimation de profondeur. La section~\ref{sec:projet} précise leur articulation dans le dispositif de localisation envisagé.
+L'état de l'art présente les prétraitements des images fisheye, les méthodes de détection et de suivi, puis la géométrie stéréo et l'estimation de profondeur. La section~\ref{sec:projet} rassemble ensuite les premiers essais, les choix retenus pour le banc et les évaluations prévues.
+
+
 
 
 \section{Prétraitement des images fisheye}
 \label{sec:pretraitement}
 Les caméras fisheye offrent un champ de vision dépassant $180^\circ$, mais leur projection non linéaire modifie l'échelle, l'orientation locale et la courbure des objets loin de l'axe optique~\cite{kannala2006,hughes2008}. En vertu du \emph{Theorema Egregium} de Gauss~\cite{gauss1827,docarmo1976}, une sphère (courbure intrinsèque $+1$) ne peut être appliquée isométriquement sur un plan ou un cylindre (courbure nulle) : toute reprojection impose donc un compromis entre préservation des angles, des aires et des distances~\cite{snyder1987}. Par ailleurs, ni l'équivariance par translation des réseaux convolutifs (YOLO~\cite{redmon2016yolo}) ni les mécanismes d'attention des transformateurs (RT-DETR~\cite{zhao2024}) n'assurent d'invariance aux distorsions radiales fortes, dégradant la détection en périphérie~\cite{yogamani2019,gochoo2023}.
 
-Trois familles d'approches permettent d'exploiter ces capteurs : (i) les \textbf{méthodes fondées sur l'apprentissage} (\emph{blind rectification}), qui estiment la distorsion depuis les structures de la scène~\cite{rong2017,bogdan2018deepcalib,xue2019lines} mais restent sensibles au domaine d'entraînement et à l'instabilité temporelle ; (ii) les \textbf{méthodes hybrides}, couplant contraintes géométriques et couches apprises~\cite{jaderberg2015stn,coors2018spherenet} ; et (iii) les \textbf{méthodes géométriques paramétriques}, qui s'appuient sur la calibration pour reprojeter les rayons sur une surface analytique~\cite{kannala2006,plaut2021}. Nous retenons cette troisième famille pour son caractère déterministe explicable et cohérente avec la calibration métrique de la caméra~\cite{opencvfisheye}.
-
+Trois familles d'approches permettent d'exploiter ces capteurs : (i) les \textbf{méthodes fondées sur l'apprentissage} (\emph{blind rectification}), qui estiment la distorsion depuis les structures de la scène~\cite{rong2017,bogdan2018deepcalib,xue2019lines} mais restent sensibles au domaine d'entraînement et à l'instabilité temporelle ; (ii) les \textbf{méthodes hybrides}, couplant contraintes géométriques et couches apprises~\cite{jaderberg2015stn,coors2018spherenet} ; et (iii) les \textbf{méthodes géométriques paramétriques}, qui s'appuient sur la calibration pour reprojeter les rayons sur une surface analytique~\cite{kannala2006,plaut2021}. Ces méthodes utilisent la calibration pour relier chaque pixel de l'image transformée à une direction observée par la caméra~\cite{opencvfisheye}.
 
 \subsection{Modélisation géométrique et outils d'analyse des projections}
 
@@ -145,13 +134,11 @@ La projection perspective projette les rayons incidents sur un plan image virtue
   \end{equation}
 \end{itemize}
 
-
 Les rayons issus de $O_c$ s'appuyant sur une droite 3D $\mathbf{X}(s) = \mathbf{X}_0 + s\,\mathbf{v}$ définissent un plan vectoriel passant par l'origine d'équation $\mathbf{n}^\top \mathbf{X} = 0$, où $\mathbf{n} = \mathbf{X}_0 \times \mathbf{v} \neq \mathbf{0}$. Dans le repère virtuel ($\mathbf{n}' = R_v \mathbf{n}$), l'intersection de ce plan avec le plan image $Z' = 1$ satisfait l'équation linéaire :
 \begin{equation}
   n'_x x_p + n'_y y_p + n'_z = 0
 \end{equation}
 Toute droite de l'espace se projette donc strictement en une droite dans le plan image, ce qui explique l'adéquation directe de cette représentation avec les détecteurs préentraînés~\cite{hughes2008}.
-
 
 En coordonnées polaires sur la sphère ($\mathrm{d}s_{\mathbb{S}^2}^2 = \mathrm{d}\theta'^2 + \sin^2\theta'\,\mathrm{d}\varphi'^2$) et sur le plan perspectif ($r_p = f_p\tan\theta'$), les facteurs d'échelle angulaires radial et orthoradial valent respectivement~\cite{snyder1987} :
 \begin{equation}
@@ -221,11 +208,9 @@ La projection équirectangulaire (\emph{Equirectangular Projection}, ERP) établ
   \end{equation}
 \end{itemize}
 
-
 Dans ce paramétrage d'axe polaire vertical $Y_c$, une droite verticale $\mathbf{X}(s) = (X_0, \, Y_0 + s, \, Z_0)^\top$ conserve une longitude constante $\lambda = \operatorname{atan2}(X_0, Z_0) = \lambda_0$, et demeure donc une colonne verticale ($u_e = \text{cte}$). En revanche, une droite horizontale frontale $\mathbf{X}(s) = (s, Y_0, Z_0)^\top$ vérifie $\tan\varphi = Y_0 / \sqrt{s^2 + Z_0^2} = (Y_0 / Z_0)\cos\lambda$, soit la courbe $
   \varphi(\lambda) = \arctan\!\left(\frac{Y_0}{Z_0}\cos\lambda\right)$.
 Lorsque l'ERP est définie avec ses pôles alignés sur l'axe optique $Z_c$, les droites verticales hors du méridien central subissent également une courbure sinusoïdale, ce qui déforme les silhouettes périphériques~\cite{guerreroviu2020}.
-
 
 Sur la sphère unité, l'élément de longueur est $\mathrm{d}s_{\mathbb{S}^2}^2 = \cos^2\varphi\,\mathrm{d}\lambda^2 + \mathrm{d}\varphi^2$ et l'élément d'angle solide est  $\mathrm{d}\Omega = \cos\varphi\,\mathrm{d}\lambda\,\mathrm{d}\varphi$~\cite{snyder1987}. Dans l'image ERP, en notant $k_\lambda = W/\Delta\Lambda$ et $k_\varphi = H/\Delta\Phi$ les résolutions angulaires constantes (en pixels par radian), les facteurs d'échelle principaux le long des parallèles et des méridiens valent~\cite{snyder1987,su2017spherical} :
 \begin{equation}
@@ -233,7 +218,6 @@ Sur la sphère unité, l'élément de longueur est $\mathrm{d}s_{\mathbb{S}^2}^2
   s_v(\varphi) = \frac{|\mathrm{d}v_e|}{\mathrm{d}\varphi} = k_\varphi
 \end{equation}
 Ainsi, contrairement à la projection cylindrique où $h = \tan\varepsilon$ diverge, la latitude $\varphi \in [-\pi/2, \pi/2]$ reste bornée et permet de représenter l'intégralité de l'hémisphère ($180^\circ \times 180^\circ$, voire $360^\circ \times 180^\circ$) dans un tenseur fini~\cite{coors2018spherenet}. Toutefois, l'anisotropie locale croît en $\mathcal{A}_{\text{erp}}(\varphi) = \frac{k_\lambda}{k_\varphi}\sec\varphi$ : les régions proches des pôles ($\varphi \to \pm\pi/2$) subissent un étirement horizontal infini, et toutes les longitudes $\lambda$ convergent vers une même direction physique $\mathbf{d}_e = (0, \pm 1, 0)^\top$ aux pôles, créant une dégénérescence topologique où le jacobien surfacique $\cos\varphi$ s'annule~\cite{snyder1987,su2017spherical}.
-
 
 \subsubsection{Projection stéréographique}
 
@@ -271,72 +255,14 @@ La projection stéréographique est ainsi la seule projection azimutale \textbf{
   \label{fig:comparaison-pretraitements}
 \end{figure}
 
-Dans le contexte de la détection et du suivi de personnes autour d'un robot mobile, les piétons évoluent principalement autour du plan horizontal ($\varepsilon \in [-30^\circ, +40^\circ]$), zone où $\sec\varepsilon \in [1{,}00 \,;\, 1{,}31]$ demeure modéré. Bien que la projection stéréographique annule toute anisotropie locale ($\mathcal{A} \equiv 1$), elle courbe les verticales périphériques et dégrade l'ajustement des boîtes englobantes rectangulaires~\cite{plaut2021}. La \textbf{projection cylindrique} est donc retenue comme représentation privilégiée pour notre chaîne de détection et de suivi : elle couvre $180^\circ$ horizontalement en une seule passe d'inférence ($N = 1$) tout en préservant strictement la verticalité des silhouettes humaines~\cite{plaut2021}. La \textbf{projection équirectangulaire (ERP)} est conservée comme représentation complémentaire lorsque la couverture du champ vertical complet est nécessaire (personnes très proches du capteur ou caméra inclinée), ainsi que pour l'alignement épipolaire sphérique du banc stéréo étudié à la section~\ref{sec:stereo}~\cite{abraham2005,su2017spherical}.%Ce choix repose sur les propriétés géométriques et les contraintes temps réel du système ; sa supériorité effective en détection et en suivi devra être établie expérimentalement sur les images transformées.
-
-%=====================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================
+Les projections précédentes répondent à des besoins différents. Les vues perspectives préservent les droites mais limitent le champ de chaque image. Le cylindre conserve les verticales parallèles à son axe, avec un étirement qui augmente lorsque l'on s'éloigne de l'horizon. L'ERP permet une couverture verticale plus large, tandis que la stéréographie préserve localement les angles sans conserver toutes les droites. Le choix dépend donc du champ utile, de la position des objets et du coût des traitements qui suivent.
 
 
-% =====================================================================
-% Section 4 — Détection, suivi et localisation des personnes
-% Paquets requis : amsmath, amssymb, booktabs, tabularx, tikz
-%   (\usetikzlibrary{positioning,arrows.meta,calc,fit})
-% Les clés \cite{...} sont à aligner sur celles du .bib du rapport.
-% =====================================================================
-
-\section{Détection, suivi et localisation des personnes}
+\section{Détection et suivi de personnes}
 \label{sec:detection-suivi}
+La détection repère les personnes dans chaque image. L'estimation de pose localise des points du corps, tandis que le suivi associe les observations successives pour conserver un identifiant. Ces tâches fournissent les observations nécessaires à la localisation stéréo présentée en section~\ref{sec:stereo}.
 
-Le projet se déroule en deux parties. Dans la première, une seule caméra du
-banc, dite de référence, détecte les personnes et les suit dans l'image : c'est
-elle qui porte les boîtes englobantes, le filtre de Kalman et les identifiants.
-Dans la seconde, la deuxième caméra est activée pour estimer la position
-métrique de chaque personne suivie : ses chevilles sont observées dans les deux
-vues puis triangulées, ce qui donne la position de ses pieds dans le plan du
-sol. Le suivi n'est donc réalisé qu'une fois, dans la caméra de référence ; la
-seconde caméra ne fait que de la détection et n'a pas de pistes propres à
-mettre en cohérence. La figure~\ref{fig:chaine-suivi} résume cette chaîne.
-
-Le banc est rigide et calibré une fois pour toutes : les paramètres
-intrinsèques de chaque caméra et la transformation entre les deux caméras ne
-changent pas lorsqu'on le déplace. Il peut donc être posé n'importe où ; seule
-sa position par rapport au sol doit être déterminée à chaque installation
-(section~\ref{sec:point-sol}).
-
-\begin{figure}[ht]
-  \centering
-  \resizebox{\linewidth}{!}{%
-  \begin{tikzpicture}[
-      font=\small,
-      box/.style={draw, rounded corners=2pt, align=center,
-                  minimum height=1.0cm, text width=2.4cm, inner sep=3pt},
-      part/.style={draw, dashed, rounded corners=4pt, inner sep=6pt},
-      arr/.style={-{Stealth[length=2mm]}, thick}]
-    \node[box] (p1) {YOLO26-pose\\boîtes\\+ chevilles};
-    \node[box, left=0.6cm of p1] (c1) {Caméra 1\\(référence)\\reprojetée};
-    \node[box, right=0.6cm of p1] (trk) {Suivi dans\\l'image\\(Kalman, ID)};
-    \node[box, below=1.1cm of p1] (p2) {YOLO26-pose\\boîtes\\+ chevilles};
-    \node[box, left=0.6cm of p2] (c2) {Caméra 2\\reprojetée};
-    \node[box, right=0.6cm of p2] (app) {Appariement\\piste $\leftrightarrow$\\détection};
-    \node[box, right=0.6cm of app] (tri) {Triangulation\\des chevilles};
-    \node[box, right=0.6cm of tri] (map) {Position au sol\\$(x_s, y_s)$\\par ID};
-    \draw[arr] (c1) -- (p1);
-    \draw[arr] (p1) -- (trk);
-    \draw[arr] (c2) -- (p2);
-    \draw[arr] (trk) -- (app);
-    \draw[arr] (p2) -- (app);
-    \draw[arr] (app) -- (tri);
-    \draw[arr] (tri) -- (map);
-    \node[part, fit=(c1)(p1)(trk), label={[font=\footnotesize]above:Partie 1 : suivi dans la caméra de référence}] {};
-    \node[part, fit=(c2)(p2)(app)(tri)(map), label={[font=\footnotesize]below:Partie 2 : localisation par triangulation}] {};
-  \end{tikzpicture}}
-  \caption{Chaîne de détection, de suivi et de localisation. Les identifiants
-  sont attribués dans la caméra de référence ; la seconde caméra fournit
-  seulement les observations nécessaires à la triangulation.}
-  \label{fig:chaine-suivi}
-\end{figure}
-
-% ---------------------------------------------------------------------
-\subsection{Détection et points clés préentraînés : YOLO26-pose}
+\subsection{Détection et estimation de pose}
 \label{sec:yolo-pose}
 
 \paragraph{Principe.}
@@ -347,34 +273,12 @@ d'une grille, une boîte englobante, un score de confiance et une classe.
 YOLO26 supprime l'étape de suppression des non-maxima (NMS) : une tête dite de
 bout en bout est entraînée à ne produire qu'une boîte par objet, et le module
 de régression des boîtes (DFL) est retiré, ce qui allège l'inférence, en
-particulier sur processeur~\cite{jocher2026yolo26}.
+particulier sur processeur~\cite{yolo26}.
 
-La variante \emph{pose} conserve la même architecture et ajoute à chaque boîte
-les $K = 17$ points clés du format COCO~\cite{lin2014coco} (nez, yeux,
-oreilles, épaules, coudes, poignets, hanches, genoux et \emph{chevilles}),
-chacun avec ses coordonnées et un score de visibilité. Les modèles sont
-entraînés sur COCO-Keypoints, avec la seule classe \emph{person}, et intègrent
-une estimation par log-vraisemblance résiduelle (RLE)~\cite{li2021rle} pour
-améliorer la localisation des points~\cite{jocher2026yolo26}. Un seul réseau
-fournit donc à la fois les boîtes nécessaires au suivi et les chevilles
-nécessaires à la localisation ; il est appliqué aux deux caméras.
+La variante pose estime également les 17 points clés du corps définis par COCO~\cite{lin2014coco}, avec leurs coordonnées et un score de confiance. Elle est entraînée sur COCO-Keypoints pour la classe person et utilise une estimation par log-vraisemblance résiduelle pour localiser ces points~\cite{li2021rle,yolo26}. Un seul réseau fournit ainsi les boîtes de détection et une description de la posture.
 
 \paragraph{Précision et coût.}
-Pour les boîtes, la précision se mesure par l'\emph{Average Precision} (AP) :
-une détection est correcte si son recouvrement (IoU) avec la boîte annotée
-dépasse un seuil ; l'AP50 utilise un seuil de $0{,}5$ et la mAP50--95 moyenne
-les seuils de $0{,}5$ à $0{,}95$. Pour les points clés, l'IoU est remplacé par
-l'\emph{Object Keypoint Similarity}~\cite{lin2014coco} :
-\begin{equation}
-  \mathrm{OKS} = \frac{\sum_{i} \exp\!\left(-\dfrac{d_i^2}{2\, s^2 \kappa_i^2}\right)
-                        \delta(v_i > 0)}
-                       {\sum_{i} \delta(v_i > 0)},
-  \label{eq:oks}
-\end{equation}
-où $d_i$ est la distance entre le point $i$ prédit et annoté, $s^2$ l'aire de
-la personne, $\kappa_i$ une tolérance propre à chaque type de point et $v_i$ sa
-visibilité annotée. Les tableaux~\ref{tab:yolo26-det} et~\ref{tab:yolo26-pose}
-résument le compromis entre précision et coût.
+La précision des boîtes est évaluée par l'Average Precision, ou AP, à partir de leur recouvrement avec les annotations. La mAP50--95 rassemble les résultats obtenus pour des seuils de recouvrement de $0{,}5$ à $0{,}95$. Pour la pose, l'Object Keypoint Similarity (OKS) compare les points prédits aux annotations en tenant compte de la taille de la personne et d'une tolérance propre à chaque point~\cite{lin2014coco}. Les tableaux~\ref{tab:yolo26-det} et~\ref{tab:yolo26-pose} présentent les performances de YOLO26 et de sa variante pose.
 
 \begin{table}[ht]
   \centering
@@ -393,7 +297,7 @@ résument le compromis entre précision et coût.
     \bottomrule
   \end{tabular}
   \caption{Détection : YOLO26 sur COCO val, images de $640 \times 640$
-  pixels~\cite{jocher2026yolo26}. Temps d'inférence sur processeur (ONNX) et
+  pixels~\cite{yolo26}. Temps d'inférence sur processeur (ONNX) et
   sur GPU NVIDIA T4 (TensorRT) ; ils ne valent que pour cette taille d'entrée.}
   \label{tab:yolo26-det}
 \end{table}
@@ -416,105 +320,21 @@ résument le compromis entre précision et coût.
     \bottomrule
   \end{tabular}
   \caption{Points clés : YOLO26-pose sur COCO-Keypoints val, images de
-  $640 \times 640$ pixels, mAP fondée sur l'OKS~\eqref{eq:oks}
-  \cite{jocher2026yolo26}. Mêmes conditions de mesure que le
+  $640 \times 640$ pixels, mAP fondée sur l'OKS
+  \cite{yolo26}. Mêmes conditions de mesure que le
   tableau~\ref{tab:yolo26-det}.}
   \label{tab:yolo26-pose}
 \end{table}
 
-Trois remarques comptent pour notre usage. D'abord, ces chiffres portent sur
-des images perspectives et, pour la pose, sur l'ensemble des 17 points : ils ne
-prédisent pas la précision des seules chevilles dans une image reprojetée.
-Ensuite, à taille égale, la variante pose coûte à peine plus que le détecteur
-seul (par exemple $2{,}7$ contre $2{,}5$~ms sur T4 pour le modèle s) : obtenir
-les chevilles ne demande pas de second réseau. Enfin, le coût croît avec le
-nombre de pixels traités ; une image cylindrique de $180^\circ$ à la résolution
-native du fisheye mesure environ 1\,000 pixels de large, et nous ne la
-réduisons pas pour préserver les détails en périphérie. Le modèle s constitue
-un bon point de départ ; le modèle n servira si la cadence l'exige. Les
-approches en deux temps (détection puis estimation de pose sur chaque
-personne recadrée, comme ViTPose~\cite{xu2022vitpose}) sont souvent plus
-précises, mais leur coût croît avec le nombre de personnes ; nous retenons
-l'approche en une passe.
+Ces mesures portent sur des images perspectives et, pour la pose, sur l'ensemble des 17 points clés. Elles ne donnent pas directement la précision d'un point particulier dans une image fisheye reprojetée. Dans les conditions du tableau, la variante pose ajoute peu de temps de calcul au détecteur seul, avec $2{,}7$ contre $2{,}5$~ms pour la taille s sur T4. Le traitement en une passe peut ainsi être utile lorsque les boîtes et les points clés sont nécessaires. D'autres approches, comme ViTPose~\cite{xu2022vitpose}, estiment la pose après avoir recadré chaque personne détectée. Leur coût dépend alors du nombre de personnes à traiter.
 
-% ---------------------------------------------------------------------
-\subsection{Limites sur l'image brute et apport de la reprojection}
+\subsection{Adaptation aux images fisheye}
 \label{sec:limites-brut}
+Dans une image fisheye, l'apparence d'une personne change avec sa position par rapport à l'axe optique. Un modèle entraîné sur des vues perspectives peut donc perdre en précision en périphérie. Les reprojections de la section~\ref{sec:pretraitement} modifient cette apparence, mais ne recréent pas les détails absents de l'image source. Leur intérêt pour la détection doit être mesuré sur les images considérées.
 
-Un détecteur entraîné sur COCO a surtout vu des personnes debout et
-verticales. Dans une image fisheye brute, une personne éloignée de l'axe
-optique apparaît inclinée, courbée et comprimée : l'invariance aux distorsions
-radiales n'est pas garantie par l'architecture (section~\ref{sec:pretraitement}).
-Pour mesurer l'effet des reprojections, nous avons appliqué YOLO26s, sans
-réentraînement, aux cinq représentations du rapport sur 120 images de la base
-FishEye8K~\cite{gochoo2023fisheye8k} réparties sur l'ensemble de ses caméras,
-soit 305 piétons annotés. Les détections de chaque représentation sont ramenées
-dans l'image d'origine par les rayons 3D, puis comparées aux annotations
-(confiance $\geq 0{,}25$, IoU $\geq 0{,}5$). FishEye8K ne fournissant pas de
-calibration, nous avons supposé un objectif équidistant de $180^\circ$ et
-estimé le cercle image automatiquement.
+L'autre possibilité est d'entraîner le détecteur sur des images fisheye. FishEye8K~\cite{gochoo2023} propose $8\,000$ images de surveillance et cinq classes d'objets, dont les piétons. WoodScape~\cite{yogamani2019} fournit des images calibrées de caméras automobiles, tandis que LOAF~\cite{yang2023loaf} et PMOF~\cite{wermuth2026pmof} concernent des vues depuis le plafond. Ces bases couvrent des installations différentes. Les angles de vue, la taille des personnes et les annotations disponibles doivent être pris en compte avant de transférer un modèle vers un autre dispositif.
 
-\begin{figure}[ht]
-  \centering
-  \includegraphics[width=0.85\linewidth]{img/rappel_par_theta}
-  \caption{Rappel des piétons annotés de FishEye8K selon l'angle $\theta$ à
-  l'axe optique, pour YOLO26s sans réentraînement. La tranche
-  0--30\textdegree{} ne compte que trois piétons et n'est pas interprétable.}
-  \label{fig:rappel-fisheye8k}
-\end{figure}
-
-La figure~\ref{fig:rappel-fisheye8k} montre trois effets. Dans la tranche
-$50$--$65^\circ$, qui contient le plus de piétons ($n = 139$), le rappel passe
-de 27\,\% sur l'image brute à 54\,\% en cylindrique, 58\,\% en multivues et
-64\,\% en ERP : la reprojection double environ le rappel là où les personnes
-sont le plus déformées. La perspective globale chute en revanche à près de 0
-au-delà de $50^\circ$, conformément à la troncature et à l'étirement en
-$\sec^2\theta'$. Enfin, au-delà de $65^\circ$, aucune représentation ne dépasse
-30\,\% : les piétons y couvrent quelques pixels, et la reprojection agrandit
-l'image sans recréer le détail perdu.
-
-Ces résultats sont à lire avec prudence. Les caméras de FishEye8K surveillent
-des carrefours en vue plongeante : le cylindre y tourne autour de l'axe optique
-et les piétons se trouvent sous l'horizon, où l'échelle verticale du cylindre
-croît en $\sec^2\varepsilon$, ce qui explique l'avantage de l'ERP. La
-calibration approximative et l'élargissement des boîtes ramenées dans l'image
-brute pénalisent aussi la périphérie. Cette expérience ne porte que sur les
-boîtes ; la même mesure sera reproduite sur des images du banc, avec sa vraie
-calibration, en y ajoutant l'erreur de localisation des chevilles.
-
-\paragraph{Conséquence pour les chevilles.}
-Les pieds sont plus bas dans l'image que le reste du corps : la plage
-d'élévation $\varepsilon \in [-30^\circ, +40^\circ]$ retenue pour les
-silhouettes ne suffit plus pour les personnes proches. Pour une caméra d'axe
-horizontal placée à la hauteur $h_c$, une cheville à la hauteur $h_a$ et à la
-distance horizontale $D$ est vue sous l'élévation
-$\varepsilon = -\arctan\!\big((h_c - h_a)/D\big)$, et l'étirement vertical du
-cylindre vaut
-\begin{equation}
-  \sec^2 \varepsilon = 1 + \left(\frac{h_c - h_a}{D}\right)^{2}.
-  \label{eq:etirement-chevilles}
-\end{equation}
-Avec $h_c - h_a \approx 1{,}5$~m, ce facteur vaut $1{,}09$ à 5~m, $1{,}25$ à
-3~m, $1{,}56$ à 2~m et $3{,}25$ à 1~m. Le cylindre reste adapté au-delà
-d'environ 2~m ; plus près, l'ERP ou une hauteur de caméra plus faible sont à
-considérer. Ce compromis sera mesuré sur le banc.
-
-\paragraph{Apprendre directement sur le fisheye.}
-L'alternative à la reprojection consiste à réentraîner le détecteur sur des
-images fisheye annotées. FishEye8K~\cite{gochoo2023fisheye8k} propose
-8\,000 images réelles et cinq classes, dont \emph{Pedestrian}, mais en vue
-plongeante, sans calibration et sous licence non commerciale ;
-WoodScape~\cite{yogamani2019woodscape} fournit des images calibrées de caméras
-automobiles proches du sol ; LOAF~\cite{yang2023loaf} et
-PMOF~\cite{wermuth2026pmof} sont pris depuis le plafond. Aucune de ces bases
-ne correspond à un banc à hauteur d'homme, et aucune n'annote les chevilles :
-un réentraînement demanderait d'annoter nos propres séquences. Nous conservons
-donc un modèle préentraîné associé à une reprojection, le réentraînement
-restant une piste si les résultats sur le banc s'avèrent insuffisants.
-
-% ---------------------------------------------------------------------
-
-\subsection{Suivi multi-objets : état de l'art}
+\subsection{Suivi multi-objets}
 \label{sec:mot-etat-art}
 
 \paragraph{Principe.}
@@ -528,7 +348,7 @@ détection pendant plusieurs images sont supprimées. Les principales difficult�
 sont les occultations, les croisements de personnes et les mouvements que le
 modèle à vitesse constante prédit mal. Les performances se mesurent par la
 MOTA, centrée sur les erreurs de détection, l'IDF1, centrée sur la conservation
-des identités, et la HOTA, qui équilibre les deux~\cite{luiten2021hota}.
+des identités, et la HOTA, qui équilibre les deux~\cite{luiten2021}.
 
 \begin{table}[ht]
   \centering
@@ -537,25 +357,25 @@ des identités, et la HOTA, qui équilibre les deux~\cite{luiten2021hota}.
     \toprule
     Méthode & Apport principal & HOTA MOT17 \\
     \midrule
-    SORT~\cite{bewley2016sort} & Kalman, IoU et algorithme hongrois ; très
+    SORT~\cite{bewley2016} & Kalman, IoU et algorithme hongrois ; très
       rapide, mais nombreux changements d'identité lors des occultations & -- \\
-    DeepSORT~\cite{wojke2017deepsort} & Ajoute un descripteur d'apparence
+    DeepSORT~\cite{wojke2017} & Ajoute un descripteur d'apparence
       appris (réidentification) pour retrouver une personne après occultation
       & -- \\
     ByteTrack~\cite{zhang2022bytetrack} & Associe aussi les détections de
       faible confiance, souvent des personnes partiellement cachées & 63,1 \\
-    OC-SORT~\cite{cao2023ocsort} & Corrige le filtre à partir des observations
+    OC-SORT~\cite{cao2023} & Corrige le filtre à partir des observations
       après une occultation ; robuste aux mouvements non linéaires & 63,2 \\
-    BoT-SORT~\cite{aharon2022botsort} & Filtre de Kalman amélioré,
+    BoT-SORT~\cite{aharon2022} & Filtre de Kalman amélioré,
       compensation du mouvement de caméra, fusion mouvement et apparence
       & 65,0 \\
-    StrongSORT~\cite{du2022strongsort} & Modernise DeepSORT (meilleur
+    StrongSORT~\cite{du2022} & Modernise DeepSORT (meilleur
       descripteur, filtre et association) & -- \\
     FORT~\cite{odic2023fort} & Fisheye vu de dessus : détection,
       réidentification et filtre de Kalman adapté à la distorsion & -- \\
-    Lam~\cite{lam2024rotated} & Fisheye vu de dessus : tracking de boîtes
+    Lam~\cite{lam2024} & Fisheye vu de dessus : tracking de boîtes
       orientées par un filtre de Kalman linéaire & -- \\
-    DAFTrack~\cite{vanasirikul2025daftrack} & Fisheye vu de dessus : tracking
+    DAFTrack~\cite{vanasirikul2025} & Fisheye vu de dessus : tracking
       sur un plan virtuel et filtre de Kalman sans parfum (UKF) & -- \\
     \bottomrule
   \end{tabularx}
@@ -572,182 +392,11 @@ répondent à une autre difficulté : dans l'image brute, un mouvement rectilign
 devient courbe et sa vitesse apparente varie, ce qui invalide l'hypothèse de
 vitesse constante. DAFTrack la contourne en suivant les personnes sur un plan
 virtuel, et améliore ainsi la HOTA de 6,1 points sur la base
-CEPDOF~\cite{vanasirikul2025daftrack}.
+CEPDOF~\cite{vanasirikul2025}.
 
-% ---------------------------------------------------------------------
-\subsection{Partie 1 : suivi dans la caméra de référence}
-\label{sec:suivi-image}
 
-\paragraph{Choix du tracker.}
-Le suivi est réalisé dans l'image reprojetée de la caméra de référence, à
-partir des boîtes fournies par YOLO26-pose. Nous partons des trackers intégrés
-à Ultralytics~\cite{ultralytics_track}, ByteTrack et BoT-SORT, qui couvrent les
-deux leviers du tableau~\ref{tab:trackers} :
-\begin{itemize}
-  \item \textbf{ByteTrack}~\cite{zhang2022bytetrack} n'utilise que le
-        mouvement et l'IoU. Son association en deux temps récupère les
-        détections de faible confiance, fréquentes pour des personnes
-        partiellement cachées ou situées en périphérie de l'image, où le
-        détecteur est moins sûr (section~\ref{sec:limites-brut}). C'est le
-        point de départ le plus simple et le plus rapide.
-  \item \textbf{BoT-SORT}~\cite{aharon2022botsort} ajoute un descripteur
-        d'apparence (réidentification) qui aide à conserver l'identité lors
-        des croisements et des occultations longues. Sa compensation du
-        mouvement de caméra est en revanche inutile ici, puisque le banc est
-        fixe.
-\end{itemize}
-Le choix entre les deux se fera sur nos séquences, selon le nombre de
-changements d'identité observés lors des croisements et le coût
-supplémentaire de la réidentification.
-
-\paragraph{Filtre de Kalman dans l'image.}
-Ces trackers décrivent chaque piste par le centre, les dimensions de la boîte
-et leurs vitesses, sous une hypothèse de vitesse constante en pixels. Dans une
-image fisheye brute, cette hypothèse est mise en défaut : un piéton qui marche
-en ligne droite décrit une courbe et sa vitesse apparente varie, ce qui a
-motivé les méthodes fisheye du tableau~\ref{tab:trackers}. La reprojection
-cylindrique atténue fortement ce problème pour notre banc. Les verticales
-restent droites et, pour une caméra à hauteur d'homme, les personnes se
-déplacent près de l'horizon, où l'échelle horizontale du cylindre est
-constante (section~\ref{sec:pretraitement}). Un déplacement latéral se traduit
-alors par un déplacement horizontal régulier dans l'image. L'approximation
-reste moins bonne pour les personnes très proches du banc ou qui s'en
-approchent rapidement, dont la taille apparente varie vite ; nous ne
-modifions pas le filtre à ce stade et mesurerons ces cas sur les séquences.
-
-\paragraph{Sortie de la partie 1.}
-À chaque image, la caméra de référence fournit, pour chaque piste confirmée,
-un identifiant, une boîte et les points clés associés, en particulier les
-chevilles. Cette partie fonctionne seule et constitue la première étape de
-démonstration : affichage des personnes suivies dans l'image, sans
-profondeur.
-
-% ---------------------------------------------------------------------
-\subsection{Partie 2 : localisation des personnes suivies}
-\label{sec:localisation}
-
-\paragraph{Pourquoi les chevilles.}
-La triangulation exige des correspondances entre des points représentant le
-même élément physique dans les deux vues. Les centres de deux boîtes
-englobantes ne satisfont pas cette condition : ils dépendent du point de vue,
-de la posture et des troncatures. Les chevilles présentent trois avantages.
-\begin{itemize}
-  \item \textbf{Correspondance anatomique.} Une cheville est un point du corps
-        identifié de la même façon dans les deux images : sa triangulation a un
-        sens géométrique.
-  \item \textbf{Proximité du sol.} Les chevilles se trouvent à une faible
-        hauteur $h_a$ au-dessus du sol. Leur projection verticale donne la
-        position de la personne sur la carte, indépendamment de sa taille, de
-        ses bras ou d'un objet porté.
-  \item \textbf{Contrôle de cohérence.} La hauteur triangulée d'une cheville
-        doit rester proche de $h_a$ ; un écart important signale une erreur
-        d'appariement ou de détection.
-\end{itemize}
-En contrepartie, les pieds sont souvent occultés (mobilier, autre personne au
-premier plan) et ce sont des points petits, donc moins précis. Pendant la
-marche, un pied est régulièrement levé : nous utilisons le milieu des deux
-chevilles. Lorsque les chevilles ne sont pas fiables, le milieu des hanches,
-triangulé puis projeté verticalement sur le sol, sert de repli.
-
-\paragraph{Appariement entre une piste et une détection de la seconde
-caméra.}
-La seconde caméra n'effectue aucun suivi : YOLO26-pose y est appliqué à chaque
-image, et il faut retrouver, parmi ses détections, celle qui correspond à
-chaque piste de la caméra de référence. Les deux images doivent pour cela être
-acquises au même instant (section~\ref{sec:stereo}). Pour une piste $i$ et une
-détection $j$, chaque point clé visible dans les deux vues fournit une paire
-de rayons ; s'il s'agit de la même personne, ces rayons sont compatibles avec
-la contrainte épipolaire (section~\ref{sec:stereo}). Le coût $C_{ij}$ combine
-l'écart moyen à cette contrainte sur les points clés communs et l'écart entre
-la hauteur triangulée des chevilles et $h_a$. Les couples dont le coût dépasse
-un seuil sont exclus, puis l'algorithme hongrois~\cite{kuhn1955hungarian}
-réalise l'affectation. Utiliser plusieurs points clés, et pas seulement les
-chevilles, rend l'appariement plus robuste lorsque deux personnes sont
-proches.
-
-\paragraph{Triangulation et point au sol.}
-Pour chaque piste appariée, chaque cheville dont le score de visibilité
-dépasse un seuil $\tau$ dans les deux images est triangulée selon la
-méthode de la section~\ref{sec:stereo}, puis exprimée dans le repère du sol. Elle est
-conservée si $|z_s - h_a| \leq \delta_z$. La position de la personne est la
-projection sur le sol du milieu des chevilles conservées :
-\begin{equation}
-  \mathbf{p}_k = \begin{pmatrix} x_s \\ y_s \end{pmatrix}
-  = \frac{1}{|\mathcal{A}|} \sum_{a \in \mathcal{A}}
-    \begin{pmatrix} x_s^{(a)} \\ y_s^{(a)} \end{pmatrix},
-  \label{eq:mesure-sol}
-\end{equation}
-où $\mathcal{A}$ désigne l'ensemble des chevilles valides à l'instant $k$.
-Cette position est rattachée à l'identifiant de la piste ; la succession des
-$\mathbf{p}_k$ forme la trajectoire affichée sur la carte.
-
-\paragraph{Lissage des positions.}
-La précision de la triangulation diminue avec la distance au banc
-(section~\ref{sec:stereo}) : la position d'une personne lointaine fluctue
-surtout dans la direction du banc. Les positions successives d'un même
-identifiant pourront être lissées, par exemple par une moyenne glissante ou un
-filtre de Kalman léger dans le plan du sol, sans que ce lissage intervienne
-dans l'attribution des identifiants.
-
-\paragraph{Cas d'une personne vue par une seule caméra.}
-Si une piste n'a pas de correspondant dans la seconde caméra (occultation,
-détection manquée), sa position peut être estimée en intersectant le rayon de
-sa cheville avec le plan $z_s = h_a$. Dans l'image cylindrique d'une caméra
-d'axe horizontal, cela revient à lire la distance horizontale sur l'ordonnée de
-la cheville : avec $h = (v_c - c_v)/f_{y,c}$ la cote verticale de la projection
-cylindrique (section~\ref{sec:pretraitement}),
-\begin{equation}
-  D = \frac{h_c - h_a}{h},
-  \qquad
-  \left|\frac{\partial D}{\partial h}\right| = \frac{D^2}{h_c - h_a}.
-  \label{eq:repli-mono}
-\end{equation}
-L'erreur croît comme $D^2$ et suppose un sol plan et une caméra bien
-horizontale. Cette mesure est signalée comme moins fiable et ne sert qu'à
-éviter un trou dans la trajectoire.
-
-\paragraph{Repère du sol.}
-\label{sec:point-sol}
-On note $\mathcal{R}_s = (O_s, x_s, y_s, z_s)$ un repère lié au sol, de plan
-$z_s = 0$ et d'axe $z_s$ vertical. Un point exprimé dans le repère de la
-caméra de référence s'y écrit $\mathbf{X}_s = \mathbf{R}_{sc}\mathbf{X}_c +
-\mathbf{t}_{sc}$. Cette transformation n'est pas fournie par la calibration du
-banc et change à chaque installation. Pour éviter une mesure manuelle, elle
-peut être estimée automatiquement : les chevilles triangulées pendant les
-premières secondes, qui ne nécessitent que la calibration du banc, se
-répartissent sur un plan parallèle au sol à la hauteur $h_a$. Un ajustement de
-plan robuste (RANSAC) fournit alors la verticale et la hauteur du banc ; il
-suffit que des personnes passent à plusieurs endroits non alignés. L'origine
-et l'orientation de la carte sont ensuite fixées par convention, par exemple
-à la verticale de la caméra de référence avec l'axe $x_s$ selon la base du
-banc. La verticale ainsi estimée permet aussi d'aligner l'axe du cylindre de
-reprojection sur la verticale réelle lorsque le banc est légèrement incliné.
-
-% ---------------------------------------------------------------------
-\subsection{Évaluation prévue}
-\label{sec:eval-suivi}
-
-L'évaluation portera sur des séquences enregistrées avec le banc, en suivant
-les deux parties du projet :
-\begin{itemize}
-  \item \textbf{Détection et points clés} : rappel des personnes et erreur, en
-        pixels, sur la position des chevilles annotées dans des images du banc,
-        en fonction de l'angle à l'axe optique et de la représentation
-        (cylindrique ou ERP) ;
-  \item \textbf{Suivi (partie 1)} : HOTA, IDF1 et nombre de changements
-        d'identité~\cite{luiten2021hota} dans la caméra de référence, pour
-        ByteTrack et BoT-SORT ;
-  \item \textbf{Localisation (partie 2)} : taux d'appariement correct entre
-        les deux caméras, et erreur, en mètres, entre la position estimée et
-        des positions connues marquées au sol, en fonction de la distance au
-        banc ;
-  \item \textbf{Temps de traitement} par image de la chaîne complète, les
-        deux caméras comprises.
-\end{itemize}
 
 \section{Banc stéréo fisheye et triangulation}
-
-
 
 \label{sec:stereo}
 \label{sec:stereo-dense}
@@ -822,7 +471,6 @@ L'adaptation de BGNet réduit son erreur moyenne d'environ $48\,\%$ sans modifie
 
 La littérature fait ainsi apparaître deux décisions distinctes. Le modèle géométrique détermine où rechercher une correspondance, tandis que le coût, la régularisation ou l'apprentissage déterminent comment la sélectionner. Leur combinaison conditionne la précision obtenue, aussi bien pour reconstruire une surface que pour localiser des points associés à un objet.
 
-
 \subsection{DFI-OmniStereo}
 DFI-OmniStereo~\cite{endres2025dfiomnistereo} se base sur des caméras stéréo verticales et utilise Depth Anything V2~\cite{yang2024depth}, un modèle de fondation mono, pour obtenir une carte de profondeur relative et une carte de caractéristiques sur quatre résolutions intermédiaires pour chacune des deux images fisheyes après avoir fait une projection ERP.
 
@@ -831,7 +479,7 @@ Pour finir, on upscale donc cette carte de profondeur avec une combinaison conve
 
 \begin{table}[htbp]
 \centering
-\resizebox{\textwidth}{!}{%
+\resizebox{\textwidth}{!}{
 \begin{tabular}{llcccccccc}
 \toprule
 \multirow{2}{*}{\textbf{Modèle}} & \multirow{2}{*}{\textbf{Configuration}} & \multicolumn{4}{c}{\textbf{Disparité ($^\circ$)}} & \multicolumn{4}{c}{\textbf{Profondeur (m)}} \\
@@ -845,7 +493,7 @@ IGEV-Stereo & Conventionnelle & 0,225 & 0,423 & 0,172 & -- & 1,860 & 4,474 & 0,1
 \midrule
 \textbf{DFI-OmniStereo} & Omnidirectionnelle & \textbf{0,158} & \textbf{0,338} & \textbf{0,120} & 0,058 & \textbf{1,463} & \textbf{3,767} & \textbf{0,108} & 0,397 \\
 \bottomrule
-\end{tabular}%
+\end{tabular}
 }
 \caption{Résultats DFI-OmniStereo}
 \label{tab:dfi_results}
@@ -853,29 +501,77 @@ IGEV-Stereo & Conventionnelle & 0,225 & 0,423 & 0,172 & -- & 1,860 & 4,474 & 0,1
 
 Ce modèle est actuellement l'un des meilleurs modèles fonctionnant sur des caméras fisheyes et généralise très bien sur de nouvelles images (zero shot). En revanche c'est un modèle coûteux et les caméras doivent être positionnées verticalement, contrairement aux modèles plus classique où les caméras sont positionnées horizontalement, bien qu'une adaptation du modèle vers un positionnement horizontal semble réalisable.
 
-
-
 \Needspace{.83\textheight}
-\section{Projet}
 
 
+\clearpage
 
+\section{Projet, choix techniques et premiers essais}
 \label{sec:projet}
-Le projet vise la détection, le suivi et la localisation de personnes à partir d'un banc fixe de deux caméras fisheye calibrées. Les observations de la caméra de référence sont associées dans le temps afin de conserver les identifiants. La seconde caméra fournit une autre observation des personnes détectées. L'appariement entre les deux vues permet de trianguler des points représentatifs de chaque personne, puis d'exprimer sa position dans un repère lié au sol. La démonstration doit afficher simultanément les détections dans les images et les trajectoires sur une carte 2D.
 
-Cette organisation articule le suivi temporel et la reconstruction stéréo. Le prétraitement doit conserver des informations suffisantes pour la détection et l'appariement, tandis que l'identifiant est transmis de l'image de référence à la position reconstruite. La figure~\ref{fig:chaine-projet} résume cette chaîne. \textcolor{red}{Le choix du tracker reste à valider sur les séquences du banc.} L'évaluation portera sur la stabilité des identités, la précision de localisation et le temps de traitement.
+\subsection{Organisation du dispositif}
+Le projet vise à suivre des personnes et à représenter leurs déplacements sur une carte 2D à partir d'un banc de deux caméras fisheye. Le banc reste fixe pendant une séquence. La caméra de référence assure la détection et le suivi temporel, puis la seconde fournit les observations nécessaires à la localisation par triangulation. Les positions reconstruites conservent les identifiants attribués dans la première vue. La démonstration prévue affichera les personnes suivies dans l'image et leurs trajectoires dans le plan du sol.
+
+Cette organisation permet de développer d'abord le suivi dans une seule image, puis d'y ajouter la localisation. La calibration donne la projection de chaque caméra et leur position relative. Tant que le montage reste rigide, ces paramètres restent valables lorsque le banc est déplacé. Le repère du sol doit en revanche être déterminé pour chaque installation, comme indiqué en section~\ref{sec:point-sol}.
 
 \input{img/chaine_projet.tex}
-% À compléter ultérieurement par les choix validés et les expériences.
 
+\subsection{Premiers essais sur les prétraitements}
+\label{sec:essais-pretraitements}
+Pour mesurer l'effet des reprojections, nous avons appliqué YOLO26s, sans réentraînement, aux cinq représentations étudiées sur 120 images de FishEye8K~\cite{gochoo2023}. Cet échantillon compte 305 piétons annotés. Les détections sont ramenées dans l'image d'origine puis comparées aux annotations, avec un seuil de confiance de $0{,}25$ et un seuil de recouvrement IoU de $0{,}5$. La base ne fournissant pas de calibration, nous avons supposé un objectif équidistant de $180^\circ$ et estimé automatiquement le cercle image.
 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{img/rappel_par_theta}
+  \caption{Rappel des piétons annotés de FishEye8K selon l'angle $\theta$ à l'axe optique, pour YOLO26s sans réentraînement. La tranche $0$--$30^\circ$ ne compte que trois piétons et n'est pas interprétable.}
+  \label{fig:rappel-fisheye8k}
+\end{figure}
+
+Dans la tranche $50$--$65^\circ$, qui contient 139 piétons, le rappel passe de $27\,\%$ sur l'image brute à $54\,\%$ en cylindrique, $58\,\%$ en multivues et $64\,\%$ en ERP. La perspective globale tombe à près de zéro au-delà de $50^\circ$, où le champ est tronqué et les objets fortement étirés. Au-delà de $65^\circ$, aucune représentation ne dépasse $30\,\%$. La reprojection ne permet donc pas de retrouver les détails absents des petites silhouettes en périphérie.
+
+Ces résultats concernent des caméras de surveillance en vue plongeante. La calibration approximative et la transformation des boîtes influencent aussi la mesure. L'avantage de l'ERP sur cet échantillon ne suffit donc pas à choisir la meilleure représentation pour notre banc. L'essai porte uniquement sur les boîtes de détection. Il devra être repris avec la calibration du banc et complété par une mesure de la précision des points clés.
+
+\subsection{Choix du prétraitement et du suivi}
+\label{sec:suivi-image}
+Nous retenons une reprojection géométrique fondée sur la calibration, dont les tables de correspondance peuvent être précalculées. La projection cylindrique constitue le premier choix pour couvrir le champ horizontal en une seule image et conserver les verticales lorsque son axe est aligné avec celui du sol. L'ERP sera également testée pour les personnes proches du banc, dont le bas du corps est davantage étiré en cylindrique. Le compromis entre champ conservé et déformation est présenté en section~\ref{sec:pretraitement}.
+
+YOLO26s-pose est retenu comme point de départ pour obtenir les boîtes et les points clés avec un seul réseau. Les résultats du tableau~\ref{tab:yolo26-pose} motivent ce compromis entre précision et coût, mais restent à vérifier sur les images reprojetées. La variante n pourra être utilisée si la cadence est insuffisante. Un réentraînement sur des images du banc ne sera envisagé que si ces premiers essais le justifient.
+
+Pour le suivi, nous comparerons ByteTrack et BoT-SORT. Ces deux méthodes sont disponibles dans Ultralytics~\cite{ultralyticstracking}. Le premier exploite aussi les détections de faible confiance. Le second permet d'ajouter l'apparence pour mieux distinguer les personnes lors des croisements. Le choix dépendra de la stabilité des identifiants et du coût de la réidentification. La compensation du mouvement de caméra n'est pas nécessaire pour un banc fixe.
+
+Le filtre de mouvement sera d'abord utilisé sans modification. La reprojection change l'apparence des trajectoires dans l'image, mais ne garantit pas une vitesse constante en pixels. Les déplacements proches du banc et les changements rapides de direction feront donc partie des séquences d'essai.
+
+\subsection{Localisation dans le plan du sol}
+\label{sec:localisation}
+La seconde caméra effectue une détection à chaque image. Ses observations sont associées aux pistes de la caméra de référence sur des images synchronisées. La contrainte épipolaire permet d'écarter les correspondances incompatibles. Plusieurs points clés communs aux deux vues pourront être utilisés pour construire un coût d'association, puis réaliser l'affectation par l'algorithme hongrois~\cite{kuhn1955hungarian}. Les seuils de rejet restent à régler sur les séquences du banc.
+
+La position sera estimée à partir des points clés du bas du corps, en privilégiant les deux chevilles. Contrairement aux centres des boîtes, ces points désignent un même élément physique dans les deux images et se trouvent près du sol. Chaque point suffisamment fiable sera triangulé, puis exprimé dans le repère du sol. La projection verticale de leur milieu donnera la position affichée. Les occultations et les mouvements pendant la marche devront être pris en compte. Le recours à d'autres points, comme les hanches, reste une solution de repli à évaluer.
+
+\paragraph{Repère du sol.}
+\label{sec:point-sol}
+La calibration stéréo ne fournit pas la position du banc par rapport au sol. Il faut donc déterminer un repère de plan $z_s=0$ et la transformation qui y exprime les points reconstruits. L'estimation automatique de ce repère à partir de points triangulés reste une piste. Elle devra être vérifiée, car les points du corps bougent en hauteur et ne décrivent pas exactement le sol. Une mesure de référence sera nécessaire pour évaluer la localisation.
+
+Les positions successives pourront être lissées pour limiter les fluctuations, tout en conservant les identifiants du suivi dans l'image. Lorsqu'une personne n'est vue que par une caméra, l'intersection d'un rayon avec un plan de hauteur supposée peut fournir une estimation de repli. Elle dépend du repère du sol et de cette hypothèse de hauteur. Elle devra être distinguée d'une mesure stéréo et évaluée séparément.
+
+\subsection{Évaluation et suite du travail}
+\label{sec:eval-suivi}
+La suite du travail consiste à intégrer ces étapes sur les flux du banc, puis à les évaluer sur des séquences comportant des croisements, des occultations et plusieurs distances d'observation. Les premiers essais sur FishEye8K constituent un résultat de détection. Ils ne mesurent pas encore les performances du suivi et de la localisation.
+
+\begin{itemize}
+  \item La détection sera évaluée par le rappel des personnes et l'erreur de localisation des points clés annotés, selon la position dans l'image et le prétraitement.
+  \item Le suivi sera comparé avec HOTA, IDF1 et le nombre de changements d'identité~\cite{luiten2021}.
+  \item La localisation sera évaluée par le taux d'appariement correct entre les caméras et l'erreur en mètres sur des positions de référence au sol.
+  \item Le temps de traitement sera mesuré pour la chaîne complète, avec les deux caméras.
+\end{itemize}
+
+Ces mesures permettront de choisir le prétraitement et le tracker pour la démonstration, puis de préciser les conditions dans lesquelles la position affichée reste fiable.
 
 \medskip\noindent\textbf{Utilisation de l'intelligence artificielle.}
 Des outils d'intelligence artificielle ont aidé la recherche bibliographique, la préparation de figures et la reformulation du texte. Les idées, les choix méthodologiques et la structure du rapport relèvent des auteurs, qui restent responsables de son contenu et de la vérification des sources.
 
-
 \begingroup
-\small
-\printbibliography[title={Bibliographie}]
+\renewcommand*{\bibfont}{\normalfont\footnotesize}
+\setlength{\bibitemsep}{1pt}
+\printbibliography[heading=bibintoc,title={Bibliographie}]
 \endgroup
 \end{document}
